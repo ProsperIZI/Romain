@@ -1,9 +1,14 @@
 ---
+export const prerender = false;
+
 import Layout from '../layouts/Layout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import MemberCard from '../components/MemberCard.astro';
-import { membres } from '../data/membres';
+import { getAllMembres } from '../data/membres';
+
+const db = Astro.locals.runtime.env.DB;
+const membres = await getAllMembres(db);
 ---
 
 <Layout title="Accueil">
@@ -69,9 +74,15 @@ import { membres } from '../data/membres';
             projets et les valeurs de l'association.
           </p>
         </div>
-        <div class="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {membres.map((membre) => <MemberCard membre={membre} />)}
-        </div>
+        {membres.length === 0 ? (
+          <p class="mt-12 text-center text-navy-dark/60">
+            Aucun membre enregistré pour le moment.
+          </p>
+        ) : (
+          <div class="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {membres.map((membre) => <MemberCard membre={membre} />)}
+          </div>
+        )}
       </div>
     </section>
   </main>

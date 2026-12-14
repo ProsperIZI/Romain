@@ -1,0 +1,10 @@
+name = "romain"
+compatibility_date = "2024-11-01"
+compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "database"
+database_id = "3636d907-0727-47f5-9de8-3f261f325faa"
+migrations_dir = "migrations"

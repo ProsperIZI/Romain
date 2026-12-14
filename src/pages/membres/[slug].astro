@@ -1,23 +1,31 @@
 ---
+export const prerender = false;
+
 import Layout from '../../layouts/Layout.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
-import { membres, getAdjacentMembres, avatarUrl } from '../../data/membres';
+import { getAllMembres, getMembreBySlug, getAdjacentMembres, avatarUrl } from '../../data/membres';
 
-export function getStaticPaths() {
-  return membres.map((membre) => ({
-    params: { slug: membre.slug },
-    props: { membre },
-  }));
+const db = Astro.locals.runtime.env.DB;
+const { slug } = Astro.params;
+
+const membre = slug ? await getMembreBySlug(db, slug) : null;
+
+if (!membre) {
+  Astro.response.status = 404;
 }
 
-const { membre } = Astro.props;
-const { previous, next } = getAdjacentMembres(membre.slug);
+const tous = membre ? await getAllMembres(db) : [];
+const { previous, next } = membre ? getAdjacentMembres(tous, membre.slug) : { previous: null, next: null };
 ---
 
 <Layout
-  title={`${membre.prenom} ${membre.nom}`}
-  description={`${membre.fonction} du Comité d'Ordre Sainte-Barbe (mandat ${membre.mandat}).`}
+  title={membre ? `${membre.prenom} ${membre.nom}` : 'Membre introuvable'}
+  description={
+    membre
+      ? `${membre.fonction} du Comité d'Ordre Sainte-Barbe (mandat ${membre.mandat}).`
+      : "Ce membre n'existe pas ou plus."
+  }
 >
   <Header />
 
@@ -29,62 +37,73 @@ const { previous, next } = getAdjacentMembres(membre.slug);
       ← Retour à la liste des membres
     </a>
 
-    <article class="mt-8 overflow-hidden rounded-3xl border border-navy/10 bg-white shadow-sm">
-      <div class="flex flex-col items-center gap-6 bg-gradient-to-br from-navy to-navy-light px-8 py-12 text-center text-ivory sm:flex-row sm:text-left">
-        <img
-          src={avatarUrl(membre.avatarSeed)}
-          alt={`Portrait de ${membre.prenom} ${membre.nom}`}
-          width="160"
-          height="160"
-          class="h-40 w-40 flex-shrink-0 rounded-full border-4 border-gold bg-ivory object-cover"
-        />
-        <div>
-          <h1 class="font-serif text-3xl font-bold sm:text-4xl">
-            {membre.prenom} {membre.nom}
-          </h1>
-          <p class="mt-2 text-lg font-semibold uppercase tracking-wide text-gold">
-            {membre.fonction}
-          </p>
-          <p class="mt-1 text-sm text-ivory/70">Mandat {membre.mandat}</p>
-        </div>
+    {!membre ? (
+      <div class="mt-10 rounded-2xl border border-navy/10 bg-white p-10 text-center">
+        <p class="font-serif text-2xl font-bold text-navy-dark">Membre introuvable</p>
+        <p class="mt-2 text-navy-dark/70">Ce profil n'existe pas ou a été supprimé.</p>
       </div>
+    ) : (
+      <>
+        <article class="mt-8 overflow-hidden rounded-3xl border border-navy/10 bg-white shadow-sm">
+          <div class="flex flex-col items-center gap-6 bg-gradient-to-br from-navy to-navy-light px-8 py-12 text-center text-ivory sm:flex-row sm:text-left">
+            <img
+              src={avatarUrl(membre.avatarSeed)}
+              alt={`Portrait de ${membre.prenom} ${membre.nom}`}
+              width="160"
+              height="160"
+              class="h-40 w-40 flex-shrink-0 rounded-full border-4 border-gold bg-ivory object-cover"
+            />
+            <div>
+              <h1 class="font-serif text-3xl font-bold sm:text-4xl">
+                {membre.prenom} {membre.nom}
+              </h1>
+              <p class="mt-2 text-lg font-semibold uppercase tracking-wide text-gold">
+                {membre.fonction}
+              </p>
+              <p class="mt-1 text-sm text-ivory/70">Mandat {membre.mandat}</p>
+            </div>
+          </div>
 
-      <div class="grid gap-10 px-8 py-10 sm:grid-cols-3">
-        <div class="sm:col-span-2">
-          <h2 class="font-serif text-xl font-bold text-navy-dark">Biographie</h2>
-          <p class="mt-3 leading-relaxed text-navy-dark/80">{membre.bio}</p>
-        </div>
+          <div class="grid gap-10 px-8 py-10 sm:grid-cols-3">
+            <div class="sm:col-span-2">
+              <h2 class="font-serif text-xl font-bold text-navy-dark">Biographie</h2>
+              <p class="mt-3 leading-relaxed text-navy-dark/80">{membre.bio}</p>
+            </div>
 
-        <div>
-          <h2 class="font-serif text-xl font-bold text-navy-dark">Missions</h2>
-          <ul class="mt-3 space-y-2">
-            {membre.missions.map((mission) => (
-              <li class="flex gap-2 text-sm leading-relaxed text-navy-dark/80">
-                <span class="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-gold-dark"></span>
-                {mission}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </article>
+            <div>
+              <h2 class="font-serif text-xl font-bold text-navy-dark">Missions</h2>
+              <ul class="mt-3 space-y-2">
+                {membre.missions.map((mission) => (
+                  <li class="flex gap-2 text-sm leading-relaxed text-navy-dark/80">
+                    <span class="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-gold-dark"></span>
+                    {mission}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </article>
 
-    <nav class="mt-10 grid grid-cols-2 gap-4" aria-label="Navigation entre membres">
-      <a
-        href={`/membres/${previous.slug}/`}
-        class="rounded-xl border border-navy/10 bg-white p-4 transition hover:border-gold hover:shadow-md"
-      >
-        <p class="text-xs font-semibold uppercase tracking-wide text-navy/50">← Membre précédent</p>
-        <p class="mt-1 font-serif font-semibold text-navy-dark">{previous.prenom} {previous.nom}</p>
-      </a>
-      <a
-        href={`/membres/${next.slug}/`}
-        class="rounded-xl border border-navy/10 bg-white p-4 text-right transition hover:border-gold hover:shadow-md"
-      >
-        <p class="text-xs font-semibold uppercase tracking-wide text-navy/50">Membre suivant →</p>
-        <p class="mt-1 font-serif font-semibold text-navy-dark">{next.prenom} {next.nom}</p>
-      </a>
-    </nav>
+        {previous && next && (
+          <nav class="mt-10 grid grid-cols-2 gap-4" aria-label="Navigation entre membres">
+            <a
+              href={`/membres/${previous.slug}/`}
+              class="rounded-xl border border-navy/10 bg-white p-4 transition hover:border-gold hover:shadow-md"
+            >
+              <p class="text-xs font-semibold uppercase tracking-wide text-navy/50">← Membre précédent</p>
+              <p class="mt-1 font-serif font-semibold text-navy-dark">{previous.prenom} {previous.nom}</p>
+            </a>
+            <a
+              href={`/membres/${next.slug}/`}
+              class="rounded-xl border border-navy/10 bg-white p-4 text-right transition hover:border-gold hover:shadow-md"
+            >
+              <p class="text-xs font-semibold uppercase tracking-wide text-navy/50">Membre suivant →</p>
+              <p class="mt-1 font-serif font-semibold text-navy-dark">{next.prenom} {next.nom}</p>
+            </a>
+          </nav>
+        )}
+      </>
+    )}
   </main>
 
   <Footer />

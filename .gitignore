@@ -10,6 +10,10 @@ node_modules/
 # environment variables
 .env
 .env.production
+.dev.vars
+
+# wrangler local state (D1 sqlite, caches)
+.wrangler/
 
 # macOS-specific files
 .DS_Store

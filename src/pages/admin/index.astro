@@ -1,0 +1,323 @@
+---
+export const prerender = true;
+
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout title="Administration des membres" description="Espace d'administration — réservé au comité." noindex>
+  <div class="min-h-screen bg-ivory">
+    <header class="bg-navy text-ivory">
+      <div class="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
+        <a href="/" class="flex items-center gap-3">
+          <span class="flex h-9 w-9 items-center justify-center rounded-full border-2 border-gold text-sm font-serif font-bold text-gold">SB</span>
+          <span class="font-serif text-base font-semibold">Administration des membres</span>
+        </a>
+        <a href="/" class="text-sm text-ivory/70 hover:text-gold">← Retour au site</a>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-5xl px-6 py-10">
+      <div class="rounded-xl border border-gold/40 bg-gold/10 p-4 text-sm leading-relaxed text-navy-dark">
+        <p class="font-semibold">⚠️ Page sensible — accès réservé au comité.</p>
+        <p class="mt-1">
+          Les modifications sont enregistrées directement dans la base D1 et apparaissent sur le site
+          immédiatement (pas besoin de redéploiement). Ne partagez jamais cette URL ni le mot de passe
+          d'administration.
+        </p>
+      </div>
+
+      <!-- Connexion -->
+      <section id="login" class="mt-8 rounded-2xl border border-navy/10 bg-white p-6 shadow-sm">
+        <h2 class="font-serif text-lg font-bold text-navy-dark">Connexion</h2>
+        <div class="mt-4 grid gap-4 sm:grid-cols-2 sm:items-end">
+          <label class="block text-sm sm:col-span-2">
+            <span class="font-medium text-navy-dark">Mot de passe d'administration</span>
+            <input
+              id="token"
+              type="password"
+              placeholder="••••••••"
+              autocomplete="off"
+              class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm"
+            />
+          </label>
+          <label class="flex items-center gap-2 text-sm">
+            <input id="remember" type="checkbox" class="h-4 w-4 rounded border-navy/30" />
+            <span>Se souvenir sur cet appareil</span>
+          </label>
+          <button
+            id="loadBtn"
+            class="rounded-full bg-navy px-6 py-2.5 text-sm font-semibold text-ivory transition hover:bg-navy-light sm:justify-self-start"
+          >
+            Charger les membres
+          </button>
+        </div>
+      </section>
+
+      <!-- Statut -->
+      <div id="status" class="mt-6 hidden rounded-xl px-4 py-3 text-sm"></div>
+
+      <!-- Liste des membres -->
+      <section id="editor" class="mt-8 hidden">
+        <div class="flex items-center justify-between">
+          <h2 class="font-serif text-lg font-bold text-navy-dark">Membres</h2>
+          <button
+            id="addBtn"
+            class="rounded-full border border-navy/20 px-4 py-2 text-sm font-semibold text-navy-dark transition hover:border-gold hover:text-gold-dark"
+          >
+            + Ajouter un membre
+          </button>
+        </div>
+
+        <div id="cards" class="mt-5 space-y-5"></div>
+      </section>
+    </main>
+  </div>
+
+  <template id="card-template">
+    <div class="member-card rounded-2xl border border-navy/10 bg-white p-5 shadow-sm">
+      <div class="flex items-start justify-between gap-4">
+        <div class="grid flex-1 gap-3 sm:grid-cols-2">
+          <label class="block text-xs">
+            <span class="font-semibold uppercase tracking-wide text-navy-dark/60">Prénom</span>
+            <input data-field="prenom" type="text" class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm" />
+          </label>
+          <label class="block text-xs">
+            <span class="font-semibold uppercase tracking-wide text-navy-dark/60">Nom</span>
+            <input data-field="nom" type="text" class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm" />
+          </label>
+          <label class="block text-xs">
+            <span class="font-semibold uppercase tracking-wide text-navy-dark/60">Fonction</span>
+            <input data-field="fonction" type="text" class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm" />
+          </label>
+          <label class="block text-xs">
+            <span class="font-semibold uppercase tracking-wide text-navy-dark/60">Mandat</span>
+            <input data-field="mandat" type="text" class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm" />
+          </label>
+          <label class="block text-xs">
+            <span class="font-semibold uppercase tracking-wide text-navy-dark/60">Identifiant URL (slug)</span>
+            <input data-field="slug" type="text" class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm font-mono" />
+          </label>
+          <label class="block text-xs">
+            <span class="font-semibold uppercase tracking-wide text-navy-dark/60">Ordre d'affichage</span>
+            <input data-field="ordre" type="number" class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm" />
+          </label>
+          <label class="block text-xs sm:col-span-2">
+            <span class="font-semibold uppercase tracking-wide text-navy-dark/60">Avatar (graine DiceBear ou URL d'image)</span>
+            <input data-field="avatarSeed" type="text" class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm" />
+          </label>
+          <label class="block text-xs sm:col-span-2">
+            <span class="font-semibold uppercase tracking-wide text-navy-dark/60">Biographie</span>
+            <textarea data-field="bio" rows="3" class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm"></textarea>
+          </label>
+          <label class="block text-xs sm:col-span-2">
+            <span class="font-semibold uppercase tracking-wide text-navy-dark/60">Missions (une par ligne)</span>
+            <textarea data-field="missions" rows="4" class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm"></textarea>
+          </label>
+        </div>
+        <button
+          type="button"
+          class="delete-card flex-shrink-0 rounded-full border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+        >
+          Supprimer
+        </button>
+      </div>
+      <div class="mt-4 flex items-center gap-3 border-t border-navy/10 pt-4">
+        <button
+          type="button"
+          class="save-card rounded-full bg-gold px-5 py-2 text-sm font-semibold text-navy-dark transition hover:bg-gold-light"
+        >
+          Enregistrer ce membre
+        </button>
+        <span class="card-hint text-xs text-navy-dark/60"></span>
+      </div>
+    </div>
+  </template>
+
+  <script>
+    type Membre = {
+      slug: string;
+      prenom: string;
+      nom: string;
+      fonction: string;
+      mandat: string;
+      avatarSeed: string;
+      bio: string;
+      missions: string[];
+      ordre: number;
+    };
+
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+    const tokenInput = $<HTMLInputElement>('token');
+    const rememberInput = $<HTMLInputElement>('remember');
+    const loadBtn = $<HTMLButtonElement>('loadBtn');
+    const addBtn = $<HTMLButtonElement>('addBtn');
+    const statusEl = $<HTMLElement>('status');
+    const editorEl = $<HTMLElement>('editor');
+    const cardsEl = $<HTMLElement>('cards');
+    const template = $<HTMLTemplateElement>('card-template');
+
+    const STORAGE_KEY = 'comite-admin-token';
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      tokenInput.value = saved;
+      rememberInput.checked = true;
+    }
+
+    function showStatus(message: string, kind: 'info' | 'success' | 'error') {
+      statusEl.classList.remove('hidden', 'bg-blue-50', 'text-blue-800', 'bg-green-50', 'text-green-800', 'bg-red-50', 'text-red-800');
+      const styles = {
+        info: ['bg-blue-50', 'text-blue-800'],
+        success: ['bg-green-50', 'text-green-800'],
+        error: ['bg-red-50', 'text-red-800'],
+      } as const;
+      statusEl.classList.add(...styles[kind]);
+      statusEl.textContent = message;
+    }
+
+    function authHeaders() {
+      return {
+        Authorization: `Bearer ${tokenInput.value.trim()}`,
+        'Content-Type': 'application/json',
+      };
+    }
+
+    function slugify(value: string) {
+      return value
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+    }
+
+    function readCard(card: HTMLElement): Membre {
+      const get = (field: string) =>
+        (card.querySelector(`[data-field="${field}"]`) as HTMLInputElement | HTMLTextAreaElement).value;
+      return {
+        slug: slugify(get('slug') || `${get('prenom')} ${get('nom')}`),
+        prenom: get('prenom').trim(),
+        nom: get('nom').trim(),
+        fonction: get('fonction').trim(),
+        mandat: get('mandat').trim(),
+        avatarSeed: get('avatarSeed').trim(),
+        bio: get('bio').trim(),
+        ordre: Number(get('ordre')) || 0,
+        missions: get('missions')
+          .split('\n')
+          .map((m) => m.trim())
+          .filter(Boolean),
+      };
+    }
+
+    function renderCard(membre: Partial<Membre>, isNew: boolean) {
+      const node = template.content.cloneNode(true) as DocumentFragment;
+      const card = node.querySelector('.member-card') as HTMLElement;
+      let originalSlug = membre.slug ?? '';
+
+      const setVal = (field: string, value: string) => {
+        const el = card.querySelector(`[data-field="${field}"]`) as HTMLInputElement | HTMLTextAreaElement;
+        if (el) el.value = value;
+      };
+      setVal('prenom', membre.prenom ?? '');
+      setVal('nom', membre.nom ?? '');
+      setVal('fonction', membre.fonction ?? '');
+      setVal('mandat', membre.mandat ?? '2025 — 2026');
+      setVal('slug', membre.slug ?? '');
+      setVal('ordre', String(membre.ordre ?? 999));
+      setVal('avatarSeed', membre.avatarSeed ?? '');
+      setVal('bio', membre.bio ?? '');
+      setVal('missions', (membre.missions ?? []).join('\n'));
+
+      const hint = card.querySelector('.card-hint') as HTMLElement;
+      hint.textContent = isNew ? 'Nouveau membre — pas encore enregistré' : '';
+
+      card.querySelector('.delete-card')?.addEventListener('click', async () => {
+        if (isNew || !originalSlug) {
+          card.remove();
+          return;
+        }
+        if (!confirm(`Supprimer définitivement ${membre.prenom} ${membre.nom} ?`)) return;
+        try {
+          const res = await fetch(`/api/membres/${encodeURIComponent(originalSlug)}`, {
+            method: 'DELETE',
+            headers: authHeaders(),
+          });
+          if (!res.ok) throw new Error((await res.json()).error ?? 'Échec de la suppression.');
+          card.remove();
+          showStatus(`${membre.prenom} ${membre.nom} supprimé.`, 'success');
+        } catch (err) {
+          showStatus(err instanceof Error ? err.message : 'Erreur inconnue.', 'error');
+        }
+      });
+
+      card.querySelector('.save-card')?.addEventListener('click', async (event) => {
+        const btn = event.currentTarget as HTMLButtonElement;
+        const data = readCard(card);
+        if (!data.slug || !data.prenom || !data.nom || !data.fonction || !data.mandat) {
+          hint.textContent = 'Prénom, nom, fonction, mandat et slug sont obligatoires.';
+          return;
+        }
+        btn.disabled = true;
+        hint.textContent = 'Enregistrement…';
+        try {
+          const creating = isNew;
+          const url = creating ? '/api/membres' : `/api/membres/${encodeURIComponent(originalSlug)}`;
+          const res = await fetch(url, {
+            method: creating ? 'POST' : 'PUT',
+            headers: authHeaders(),
+            body: JSON.stringify(data),
+          });
+          const payload = await res.json();
+          if (!res.ok) throw new Error(payload.error ?? 'Échec de l\'enregistrement.');
+          isNew = false;
+          originalSlug = data.slug;
+          hint.textContent = 'Enregistré ✓';
+          showStatus(`${data.prenom} ${data.nom} enregistré. Le site est à jour.`, 'success');
+        } catch (err) {
+          hint.textContent = err instanceof Error ? err.message : 'Erreur inconnue.';
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      cardsEl.appendChild(card);
+    }
+
+    async function loadMembres() {
+      if (!tokenInput.value.trim()) {
+        showStatus('Merci de renseigner le mot de passe d\'administration.', 'error');
+        return;
+      }
+      if (rememberInput.checked) {
+        localStorage.setItem(STORAGE_KEY, tokenInput.value.trim());
+      } else {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+
+      showStatus('Chargement des membres…', 'info');
+      try {
+        const res = await fetch('/api/membres', { headers: authHeaders() });
+        const payload = await res.json();
+        if (!res.ok) throw new Error(payload.error ?? 'Échec du chargement.');
+
+        cardsEl.innerHTML = '';
+        (payload.membres as Membre[]).forEach((m) => renderCard(m, false));
+        editorEl.classList.remove('hidden');
+        showStatus(`${payload.membres.length} membre(s) chargé(s).`, 'success');
+      } catch (err) {
+        showStatus(err instanceof Error ? err.message : 'Erreur inconnue.', 'error');
+      }
+    }
+
+    loadBtn.addEventListener('click', loadMembres);
+    addBtn.addEventListener('click', () => {
+      const maxOrdre = Array.from(cardsEl.querySelectorAll('[data-field="ordre"]')).reduce(
+        (max, el) => Math.max(max, Number((el as HTMLInputElement).value) || 0),
+        0,
+      );
+      renderCard({ mandat: '2025 — 2026', missions: [], ordre: maxOrdre + 1 }, true);
+    });
+  </script>
+</Layout>
