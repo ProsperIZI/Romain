@@ -1,0 +1,80 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import MemberCard from '../components/MemberCard.astro';
+import { membres } from '../data/membres';
+---
+
+<Layout title="Accueil">
+  <Header />
+
+  <main>
+    <!-- Hero -->
+    <section class="relative overflow-hidden bg-navy text-ivory">
+      <div class="mx-auto flex max-w-6xl flex-col items-center gap-8 px-6 py-24 text-center">
+        <div
+          class="flex h-24 w-24 items-center justify-center rounded-full border-4 border-gold text-3xl font-serif font-bold text-gold sm:h-28 sm:w-28"
+          aria-label="Emplacement du blason du comité"
+        >
+          SB
+        </div>
+        <h1 class="max-w-3xl font-serif text-4xl font-bold leading-tight sm:text-5xl">
+          Comité d'Ordre <span class="text-gold">Sainte-Barbe</span>
+        </h1>
+        <p class="max-w-xl text-lg text-ivory/85">
+          Depuis 1987, nous perpétuons les traditions estudiantines et
+          rassemblons chaque promotion autour de valeurs de solidarité,
+          de convivialité et de fierté académique.
+        </p>
+        <a
+          href="#membres"
+          class="rounded-full bg-gold px-8 py-3 font-semibold text-navy-dark shadow-lg transition hover:bg-gold-light"
+        >
+          Découvrir le comité
+        </a>
+      </div>
+      <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-ivory/10 to-transparent"></div>
+    </section>
+
+    <!-- À propos -->
+    <section id="a-propos" class="mx-auto max-w-5xl px-6 py-20">
+      <h2 class="font-serif text-3xl font-bold text-navy-dark">Notre histoire & notre mission</h2>
+      <div class="mt-6 grid gap-8 sm:grid-cols-2">
+        <p class="leading-relaxed text-navy-dark/80">
+          Fondé en 1987 par une poignée d'étudiants désireux de perpétuer les
+          traditions de leur faculté, le Comité d'Ordre Sainte-Barbe est
+          aujourd'hui l'une des plus anciennes associations étudiantes de
+          notre établissement. Génération après génération, ses membres se
+          relaient pour organiser cérémonies, événements et actions
+          solidaires qui rythment la vie étudiante.
+        </p>
+        <p class="leading-relaxed text-navy-dark/80">
+          Notre mission est triple&nbsp;: transmettre les traditions et les
+          valeurs de notre folklore académique, fédérer les étudiants autour
+          d'événements conviviaux et sécurisés, et représenter leurs intérêts
+          auprès des autorités de l'établissement. Le tout dans un esprit de
+          respect, d'entraide et de fête partagée par tous.
+        </p>
+      </div>
+    </section>
+
+    <!-- Membres -->
+    <section id="membres" class="bg-white py-20">
+      <div class="mx-auto max-w-6xl px-6">
+        <div class="mx-auto max-w-2xl text-center">
+          <h2 class="font-serif text-3xl font-bold text-navy-dark">Le bureau du comité</h2>
+          <p class="mt-3 text-navy-dark/70">
+            Six membres élus chaque année par leurs pairs pour porter les
+            projets et les valeurs de l'association.
+          </p>
+        </div>
+        <div class="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {membres.map((membre) => <MemberCard membre={membre} />)}
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</Layout>

@@ -1,0 +1,47 @@
+---
+---
+
+<header class="sticky top-0 z-50 bg-navy text-ivory shadow-md">
+  <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
+    <a href="/" class="flex min-w-0 items-center gap-3">
+      <span
+        class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border-2 border-gold text-gold font-serif text-lg font-bold"
+        aria-hidden="true"
+      >
+        SB
+      </span>
+      <span class="truncate font-serif text-base font-semibold tracking-wide sm:text-lg">
+        <span class="hidden sm:inline">Comité d'Ordre </span><span class="text-gold">Sainte-Barbe</span>
+      </span>
+    </a>
+
+    <!-- Navigation desktop -->
+    <nav aria-label="Navigation principale" class="hidden md:block">
+      <ul class="flex items-center gap-6 text-sm font-medium whitespace-nowrap">
+        <li><a href="/#a-propos" class="transition hover:text-gold">À propos</a></li>
+        <li><a href="/#membres" class="transition hover:text-gold">Membres</a></li>
+        <li><a href="/#contact" class="transition hover:text-gold">Contact</a></li>
+      </ul>
+    </nav>
+
+    <!-- Navigation mobile (sans JS, via <details>) -->
+    <details class="relative md:hidden">
+      <summary
+        class="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-md border border-ivory/20 [&::-webkit-details-marker]:hidden"
+        aria-label="Ouvrir le menu"
+      >
+        <span class="sr-only">Menu</span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="4" y1="6" x2="20" y2="6" />
+          <line x1="4" y1="12" x2="20" y2="12" />
+          <line x1="4" y1="18" x2="20" y2="18" />
+        </svg>
+      </summary>
+      <ul class="absolute right-0 mt-3 w-48 space-y-1 rounded-xl border border-ivory/10 bg-navy-light p-3 text-sm font-medium shadow-xl">
+        <li><a href="/#a-propos" class="block rounded-md px-3 py-2 transition hover:bg-navy hover:text-gold">À propos</a></li>
+        <li><a href="/#membres" class="block rounded-md px-3 py-2 transition hover:bg-navy hover:text-gold">Membres</a></li>
+        <li><a href="/#contact" class="block rounded-md px-3 py-2 transition hover:bg-navy hover:text-gold">Contact</a></li>
+      </ul>
+    </details>
+  </div>
+</header>

@@ -1,0 +1,23 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Layout title="Page introuvable">
+  <Header />
+  <main class="mx-auto flex max-w-2xl flex-col items-center gap-4 px-6 py-32 text-center">
+    <p class="font-serif text-6xl font-bold text-gold-dark">404</p>
+    <h1 class="font-serif text-2xl font-bold text-navy-dark">Page introuvable</h1>
+    <p class="text-navy-dark/70">
+      La page que vous recherchez n'existe pas ou a été déplacée.
+    </p>
+    <a
+      href="/"
+      class="mt-4 rounded-full bg-navy px-6 py-3 font-semibold text-ivory transition hover:bg-navy-light"
+    >
+      Retour à l'accueil
+    </a>
+  </main>
+  <Footer />
+</Layout>
