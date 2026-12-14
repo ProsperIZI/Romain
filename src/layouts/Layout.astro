@@ -9,7 +9,7 @@ interface Props {
 
 const {
   title,
-  description = "Comité d'Ordre Sainte-Barbe — traditions, solidarité et vie étudiante depuis 1987.",
+  description = "Ordre des Gros Galériens — traditions, solidarité et vie étudiante depuis 1987.",
   noindex = false,
 } = Astro.props;
 
@@ -23,12 +23,12 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonicalURL} />
-    <title>{title} · Comité d'Ordre Sainte-Barbe</title>
+    <title>{title} · Ordre des Gros Galériens</title>
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
 
     <meta property="og:type" content="website" />
-    <meta property="og:title" content={`${title} · Comité d'Ordre Sainte-Barbe`} />
+    <meta property="og:title" content={`${title} · Ordre des Gros Galériens`} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL} />
 
