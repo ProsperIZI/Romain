@@ -5,14 +5,14 @@ export default {
     extend: {
       colors: {
         navy: {
-          DEFAULT: '#0B1F3A',
-          light: '#13294E',
-          dark: '#071428',
+          DEFAULT: '#121212',
+          light: '#2A2A2A',
+          dark: '#000000',
         },
         gold: {
-          DEFAULT: '#C9A24B',
-          light: '#E2C372',
-          dark: '#9A7A2F',
+          DEFAULT: '#CC0000',
+          light: '#FF2D2D',
+          dark: '#8B0000',
         },
         ivory: '#F8F5EE',
       },

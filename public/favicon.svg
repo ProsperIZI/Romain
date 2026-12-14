@@ -1,5 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="12" fill="#0B1F3A"/>
-  <path d="M32 10 L50 18 V32 C50 44 42 52 32 56 C22 52 14 44 14 32 V18 Z" fill="none" stroke="#C9A24B" stroke-width="3"/>
-  <text x="32" y="36" font-family="Georgia, serif" font-size="12" font-weight="bold" fill="#C9A24B" text-anchor="middle">ODGG</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 140" width="400" height="140">
+  <text x="50%" y="50%" text-anchor="middle" dominant-baseline="central"
+        font-family="'Arial Black', 'Arial Bold', Arial, sans-serif" font-size="90" font-weight="900" letter-spacing="-4">
+    <tspan fill="#000000">O</tspan><tspan fill="#CC0000">D</tspan><tspan fill="#000000">GG</tspan>
+  </text>
 </svg>
