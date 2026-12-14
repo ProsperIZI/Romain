@@ -1,0 +1,268 @@
+---
+export const prerender = true;
+
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Layout
+  title="Menu du Resto U"
+  description="Le menu de la semaine du Resto U de l'UCLouvain, en direct."
+>
+  <Header />
+
+  <main class="mx-auto max-w-3xl px-6 py-16">
+    <h1 class="font-serif text-3xl font-bold text-navy-dark sm:text-4xl">Menu du Resto U</h1>
+    <p class="mt-3 text-navy-dark/70">
+      Récupéré en direct depuis le site de l'UCLouvain — aucune donnée stockée ici.
+    </p>
+
+    <div class="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-navy/10 bg-white p-4 shadow-sm">
+      <div class="flex items-center gap-2">
+        <button
+          id="restou-prev"
+          type="button"
+          aria-label="Semaine précédente"
+          class="flex h-9 w-9 items-center justify-center rounded-full border border-navy/20 text-navy-dark transition hover:border-gold hover:text-gold-dark"
+        >
+          ←
+        </button>
+        <button
+          id="restou-today"
+          type="button"
+          class="rounded-full border border-navy/20 px-4 py-2 text-sm font-semibold text-navy-dark transition hover:border-gold hover:text-gold-dark"
+        >
+          Cette semaine
+        </button>
+        <button
+          id="restou-next"
+          type="button"
+          aria-label="Semaine suivante"
+          class="flex h-9 w-9 items-center justify-center rounded-full border border-navy/20 text-navy-dark transition hover:border-gold hover:text-gold-dark"
+        >
+          →
+        </button>
+      </div>
+
+      <input
+        id="restou-picker"
+        type="date"
+        class="rounded-lg border border-navy/20 px-3 py-2 text-sm text-navy-dark"
+        aria-label="Choisir une semaine"
+      />
+    </div>
+
+    <p id="restou-date" class="mt-6 text-center font-serif text-lg font-semibold text-navy-dark"></p>
+
+    <div
+      id="restou-card"
+      class="mt-4 overflow-hidden rounded-2xl border border-navy/10 bg-white shadow-sm [&_img]:block [&_img]:w-full [&_img]:h-auto"
+    >
+      <div class="restou-status p-8 text-center text-navy-dark/60">Chargement…</div>
+    </div>
+  </main>
+
+  <Footer />
+
+  <style>
+    .restou-status p {
+      margin-top: 0.5rem;
+    }
+    .restou-status ul {
+      margin-top: 0.5rem;
+      text-align: left;
+      list-style: disc;
+      padding-left: 1.5rem;
+      word-break: break-all;
+    }
+    .restou-status a {
+      color: #cc0000;
+      text-decoration: underline;
+    }
+  </style>
+
+  <script>
+    // Affiche le menu du Resto U de l'UCLouvain pour la semaine en cours.
+    // L'image est récupérée à l'URL :
+    //   https://www.uclouvain.be/fr/system/files/uclouvain_assetmanager/groups/cms-editors-resto-u/JJMMAA.jpeg
+    //
+    // Stratégie : on essaie tous les jours ouvrés de la semaine (lundi -> vendredi)
+    // en parallèle, et on affiche la PREMIÈRE image qui existe (utile quand un jour
+    // férié décale la publication du menu, ex: mardi au lieu de lundi).
+    //
+    // Pas de backend nécessaire : le navigateur charge les images directement.
+
+    const BASE_URL =
+      'https://www.uclouvain.be/fr/system/files/uclouvain_assetmanager/groups/cms-editors-resto-u/';
+
+    // Nombre de jours testés à partir du lundi (5 = lundi -> vendredi).
+    const DAYS_TO_TRY = 5;
+
+    function mondayOf(date: Date) {
+      const d = new Date(date);
+      d.setHours(0, 0, 0, 0);
+      const day = d.getDay(); // 0 = dimanche, 1 = lundi, ..., 6 = samedi
+      if (day === 0) {
+        d.setDate(d.getDate() + 1);
+      } else {
+        d.setDate(d.getDate() - (day - 1));
+      }
+      return d;
+    }
+
+    function addDays(date: Date, n: number) {
+      const d = new Date(date);
+      d.setDate(d.getDate() + n);
+      return d;
+    }
+
+    function toFilename(date: Date) {
+      const dd = String(date.getDate()).padStart(2, '0');
+      const mm = String(date.getMonth() + 1).padStart(2, '0');
+      const yy = String(date.getFullYear()).slice(-2);
+      return dd + mm + yy;
+    }
+
+    function toInputValue(date: Date) {
+      const yyyy = date.getFullYear();
+      const mm = String(date.getMonth() + 1).padStart(2, '0');
+      const dd = String(date.getDate()).padStart(2, '0');
+      return yyyy + '-' + mm + '-' + dd;
+    }
+
+    function toDisplay(date: Date) {
+      return date.toLocaleDateString('fr-BE', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      });
+    }
+
+    function buildUrl(date: Date) {
+      return BASE_URL + toFilename(date) + '.jpeg';
+    }
+
+    function escHtml(s: string) {
+      return String(s).replace(/[&<>"']/g, (c) =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string,
+      );
+    }
+
+    type ImgResult = { ok: boolean; url: string; img?: HTMLImageElement };
+
+    function loadImage(url: string): Promise<ImgResult> {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve({ ok: true, url, img });
+        img.onerror = () => resolve({ ok: false, url });
+        img.src = url;
+      });
+    }
+
+    type MenuResult =
+      | { found: true; date: Date; url: string; img: HTMLImageElement; jeton: number }
+      | { found: false; attempts: string[]; jeton: number };
+
+    function findMenuOfWeek(monday: Date, jeton: number): Promise<MenuResult> {
+      const dates: Date[] = [];
+      for (let i = 0; i < DAYS_TO_TRY; i++) {
+        dates.push(addDays(monday, i));
+      }
+
+      return new Promise((resolve) => {
+        const results: (ImgResult | null)[] = new Array(dates.length).fill(null);
+        let resolved = false;
+
+        function tryResolve() {
+          if (resolved) return;
+          for (let i = 0; i < results.length; i++) {
+            const r = results[i];
+            if (r === null) return; // attente du jour i
+            if (r.ok) {
+              resolved = true;
+              resolve({ found: true, date: dates[i], url: r.url, img: r.img!, jeton });
+              return;
+            }
+          }
+          resolved = true;
+          resolve({ found: false, attempts: results.map((r) => r!.url), jeton });
+        }
+
+        dates.forEach((date, i) => {
+          loadImage(buildUrl(date)).then((res) => {
+            results[i] = res;
+            tryResolve();
+          });
+        });
+      });
+    }
+
+    let currentMonday = mondayOf(new Date());
+    let requestToken = 0;
+
+    const card = document.getElementById('restou-card')!;
+    const dateLabel = document.getElementById('restou-date')!;
+    const picker = document.getElementById('restou-picker') as HTMLInputElement;
+
+    function render() {
+      requestToken++;
+      const myToken = requestToken;
+
+      dateLabel.textContent = 'Semaine du ' + toDisplay(currentMonday);
+      picker.value = toInputValue(currentMonday);
+      card.innerHTML = '<div class="restou-status p-8 text-center text-navy-dark/60">Recherche du menu de la semaine…</div>';
+
+      findMenuOfWeek(currentMonday, myToken).then((res) => {
+        if (res.jeton !== requestToken) return;
+
+        if (res.found) {
+          const sameWeek = res.date.getTime() === currentMonday.getTime();
+          card.innerHTML = sameWeek
+            ? ''
+            : '<div class="restou-status p-4 text-center text-sm text-navy-dark/60">Menu trouvé pour le <strong>' +
+              escHtml(toDisplay(res.date)) +
+              '</strong> (publication décalée).</div>';
+          res.img.alt = 'Menu du Resto U pour le ' + toDisplay(res.date);
+          card.appendChild(res.img);
+        } else {
+          card.innerHTML =
+            '<div class="restou-status p-8 text-navy-dark/70">' +
+            '<p><strong>Aucun menu trouvé pour cette semaine.</strong></p>' +
+            '<p>URLs essayées :</p>' +
+            '<ul>' +
+            res.attempts
+              .map((u) => `<li><a href="${escHtml(u)}" target="_blank" rel="noopener">${escHtml(u)}</a></li>`)
+              .join('') +
+            '</ul>' +
+            '</div>';
+        }
+      });
+    }
+
+    document.getElementById('restou-prev')!.addEventListener('click', () => {
+      currentMonday = addDays(currentMonday, -7);
+      render();
+    });
+
+    document.getElementById('restou-next')!.addEventListener('click', () => {
+      currentMonday = addDays(currentMonday, 7);
+      render();
+    });
+
+    document.getElementById('restou-today')!.addEventListener('click', () => {
+      currentMonday = mondayOf(new Date());
+      render();
+    });
+
+    picker.addEventListener('change', () => {
+      if (!picker.value) return;
+      const [y, m, d] = picker.value.split('-').map(Number);
+      currentMonday = mondayOf(new Date(y, m - 1, d));
+      render();
+    });
+
+    render();
+  </script>
+</Layout>
