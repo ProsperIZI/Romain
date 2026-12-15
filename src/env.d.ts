@@ -3,6 +3,7 @@
 
 type Env = {
   DB: D1Database;
+  PHOTOS: R2Bucket;
   ADMIN_PASSWORD: string;
 };
 

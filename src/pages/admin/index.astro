@@ -138,10 +138,25 @@ const anecdotes = await getAllAnecdotes(DB);
             <span class="font-semibold uppercase tracking-wide text-navy-dark/60">Ordre d'affichage</span>
             <input data-field="ordre" type="number" class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm" />
           </label>
-          <label class="block text-xs sm:col-span-2">
-            <span class="font-semibold uppercase tracking-wide text-navy-dark/60">Photo (URL d'image réelle, prioritaire)</span>
-            <input data-field="photoUrl" type="text" placeholder="https://…" class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm" />
-          </label>
+          <div class="sm:col-span-2">
+            <span class="text-xs font-semibold uppercase tracking-wide text-navy-dark/60">Photo du membre</span>
+            <div class="mt-1 flex items-center gap-3">
+              <img data-photo-preview class="h-16 w-16 flex-shrink-0 rounded-full border border-navy/10 bg-navy/5 object-cover" alt="Aperçu de la photo" />
+              <div class="flex-1">
+                <input
+                  data-field="photoFile"
+                  type="file"
+                  accept="image/*"
+                  class="photo-file-input block w-full cursor-pointer text-xs text-navy-dark file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-navy file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-ivory"
+                />
+                <span class="photo-upload-status mt-1 block text-xs text-navy-dark/50">Choisir une photo depuis la galerie…</span>
+              </div>
+            </div>
+            <label class="mt-2 block text-xs">
+              <span class="text-navy-dark/50">ou coller une URL d'image directe</span>
+              <input data-field="photoUrl" type="text" placeholder="https://…" class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm" />
+            </label>
+          </div>
           <label class="block text-xs sm:col-span-2">
             <span class="font-semibold uppercase tracking-wide text-navy-dark/60">Avatar de secours (graine DiceBear)</span>
             <input data-field="avatarSeed" type="text" class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm" />
@@ -335,6 +350,39 @@ const anecdotes = await getAllAnecdotes(DB);
       setVal('avatarSeed', membre.avatarSeed ?? '');
       setVal('bio', membre.bio ?? '');
       setVal('missions', (membre.missions ?? []).join('\n'));
+
+      const photoUrlInput = card.querySelector('[data-field="photoUrl"]') as HTMLInputElement;
+      const photoPreview = card.querySelector('[data-photo-preview]') as HTMLImageElement;
+      const photoFileInput = card.querySelector('[data-field="photoFile"]') as HTMLInputElement;
+      const photoStatus = card.querySelector('.photo-upload-status') as HTMLElement;
+
+      const updatePreview = () => {
+        const url = photoUrlInput.value.trim();
+        photoPreview.style.visibility = url ? 'visible' : 'hidden';
+        if (url) photoPreview.src = url;
+      };
+      updatePreview();
+      photoUrlInput.addEventListener('input', updatePreview);
+
+      photoFileInput.addEventListener('change', async () => {
+        const file = photoFileInput.files?.[0];
+        if (!file) return;
+        photoStatus.textContent = 'Envoi de la photo…';
+        try {
+          const body = new FormData();
+          body.append('file', file);
+          const res = await fetch('/api/upload', { method: 'POST', body });
+          const payload = await res.json();
+          if (!res.ok) throw new Error(payload.error ?? "Échec de l'envoi.");
+          photoUrlInput.value = payload.url;
+          updatePreview();
+          photoStatus.textContent = 'Photo envoyée ✓ — pense à enregistrer ce membre.';
+        } catch (err) {
+          photoStatus.textContent = err instanceof Error ? err.message : 'Erreur inconnue.';
+        } finally {
+          photoFileInput.value = '';
+        }
+      });
 
       const hint = card.querySelector('.card-hint') as HTMLElement;
       hint.textContent = isNew ? 'Nouveau membre — pas encore enregistré' : '';

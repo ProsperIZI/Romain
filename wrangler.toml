@@ -12,3 +12,7 @@ binding = "DB"
 database_name = "database"
 database_id = "3636d907-0727-47f5-9de8-3f261f325faa"
 migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "odgg-photos"
