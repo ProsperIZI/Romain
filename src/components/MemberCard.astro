@@ -13,14 +13,14 @@ const { membre } = Astro.props;
   href={`/membres/${membre.slug}/`}
   class="group block overflow-hidden rounded-2xl border border-navy/10 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl hover:shadow-navy/10"
 >
-  <div class="flex aspect-square items-center justify-center bg-gradient-to-br from-navy to-navy-light p-6">
+  <div class="aspect-square overflow-hidden bg-gradient-to-br from-navy to-navy-light">
     <img
       src={memberPhotoUrl(membre)}
       alt={`Portrait de ${membre.prenom} ${membre.nom}`}
-      width="200"
-      height="200"
+      width="400"
+      height="400"
       loading="lazy"
-      class="h-32 w-32 rounded-full border-4 border-gold/80 bg-ivory object-cover sm:h-36 sm:w-36"
+      class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
     />
   </div>
   <div class="p-5 text-center">
