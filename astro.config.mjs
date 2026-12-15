@@ -3,7 +3,7 @@ import tailwind from '@astrojs/tailwind';
 import cloudflare from '@astrojs/cloudflare';
 
 export default defineConfig({
-  site: 'https://romain.pages.dev',
+  site: 'https://romain.prosper-lamand.workers.dev',
   output: 'server',
   adapter: cloudflare({
     platformProxy: {
