@@ -1,6 +1,6 @@
 ---
 import type { Membre } from '../data/membres';
-import { avatarUrl } from '../data/membres';
+import { memberPhotoUrl } from '../data/membres';
 
 interface Props {
   membre: Membre;
@@ -15,7 +15,7 @@ const { membre } = Astro.props;
 >
   <div class="flex aspect-square items-center justify-center bg-gradient-to-br from-navy to-navy-light p-6">
     <img
-      src={avatarUrl(membre.avatarSeed)}
+      src={memberPhotoUrl(membre)}
       alt={`Portrait de ${membre.prenom} ${membre.nom}`}
       width="200"
       height="200"

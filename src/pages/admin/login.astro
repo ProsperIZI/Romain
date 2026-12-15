@@ -1,0 +1,55 @@
+---
+export const prerender = false;
+
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { isAdminRequest } from '../../lib/adminAuth';
+
+const { ADMIN_PASSWORD } = Astro.locals.runtime.env;
+
+if (await isAdminRequest(Astro.request, ADMIN_PASSWORD)) {
+  return Astro.redirect('/admin');
+}
+
+const hasError = Astro.url.searchParams.get('error') === '1';
+---
+
+<Layout title="Connexion administration" description="Espace d'administration — réservé à l'Ordre." noindex>
+  <Header />
+
+  <main class="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center px-6 py-16">
+    <h1 class="text-center font-serif text-2xl font-bold text-navy-dark">Administration</h1>
+    <p class="mt-2 text-center text-sm text-navy-dark/60">
+      Accès réservé aux membres du bureau de l'Ordre.
+    </p>
+
+    {hasError && (
+      <p class="mt-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+        Mot de passe incorrect.
+      </p>
+    )}
+
+    <form method="POST" action="/api/admin/login" class="mt-6 space-y-4">
+      <label class="block text-sm">
+        <span class="font-medium text-navy-dark">Mot de passe d'administration</span>
+        <input
+          type="password"
+          name="password"
+          required
+          autofocus
+          autocomplete="current-password"
+          class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm"
+        />
+      </label>
+      <button
+        type="submit"
+        class="w-full rounded-full bg-navy px-6 py-2.5 text-sm font-semibold text-ivory transition hover:bg-navy-light"
+      >
+        Se connecter
+      </button>
+    </form>
+  </main>
+
+  <Footer />
+</Layout>

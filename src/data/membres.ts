@@ -5,6 +5,7 @@ export interface Membre {
   fonction: string;
   mandat: string;
   avatarSeed: string;
+  photoUrl: string;
   bio: string;
   missions: string[];
   ordre: number;
@@ -17,17 +18,21 @@ export interface MembreRow {
   fonction: string;
   mandat: string;
   avatar_seed: string;
+  photo_url: string;
   bio: string;
   missions: string;
   ordre: number;
 }
 
-// Avatars générés via DiceBear (https://www.dicebear.com) — à remplacer par
-// de vraies photos de profil en production (voir champ `avatarSeed`).
+// Avatars générés via DiceBear (https://www.dicebear.com) — utilisé en secours
+// quand aucune vraie photo (`photoUrl`) n'a été renseignée pour le membre.
 export const avatarUrl = (seed: string) =>
   seed.startsWith('http')
     ? seed
     : `https://api.dicebear.com/7.x/notionists/svg?seed=${encodeURIComponent(seed)}&backgroundColor=f8f5ee`;
+
+export const memberPhotoUrl = (membre: Pick<Membre, 'photoUrl' | 'avatarSeed'>) =>
+  membre.photoUrl?.trim() ? membre.photoUrl : avatarUrl(membre.avatarSeed);
 
 export const rowToMembre = (row: MembreRow): Membre => ({
   slug: row.slug,
@@ -36,6 +41,7 @@ export const rowToMembre = (row: MembreRow): Membre => ({
   fonction: row.fonction,
   mandat: row.mandat,
   avatarSeed: row.avatar_seed,
+  photoUrl: row.photo_url ?? '',
   bio: row.bio,
   missions: JSON.parse(row.missions || '[]'),
   ordre: row.ordre,

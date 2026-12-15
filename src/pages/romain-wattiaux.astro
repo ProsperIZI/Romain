@@ -1,0 +1,135 @@
+---
+export const prerender = false;
+
+import Layout from '../layouts/Layout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { getAllAnecdotes } from '../data/romain';
+
+const db = Astro.locals.runtime.env.DB;
+const anecdotes = await getAllAnecdotes(db);
+const exploits = anecdotes.filter((a) => a.categorie === 'exploit');
+const galeres = anecdotes.filter((a) => a.categorie === 'galere');
+---
+
+<Layout
+  title="Romain Wattiaux"
+  description="Les exploits et les galères de Romain Wattiaux, légende de l'Ordre des Gros Galériens."
+>
+  <Header />
+
+  <main>
+    <!-- Bandeau visuel mobile / tablette (en dessous de lg, pas de rails fixes) -->
+    <div class="flex items-center justify-center gap-6 bg-navy/5 py-8 lg:hidden">
+      <img
+        src="/images/romain/cruche-odoo.png"
+        alt=""
+        aria-hidden="true"
+        class="w-16 -rotate-6 drop-shadow-lg transition hover:rotate-0 sm:w-20"
+      />
+      <img
+        src="/images/romain/fricadelle.png"
+        alt=""
+        aria-hidden="true"
+        class="w-16 rotate-3 drop-shadow-lg transition hover:rotate-0 sm:w-20"
+      />
+      <img
+        src="/images/romain/bowser.png"
+        alt=""
+        aria-hidden="true"
+        class="w-16 rotate-6 drop-shadow-lg transition hover:rotate-0 sm:w-20"
+      />
+    </div>
+
+    <div
+      class="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-6 py-16 lg:grid-cols-[160px_minmax(0,1fr)_160px] lg:gap-8 xl:grid-cols-[200px_minmax(0,1fr)_200px]"
+    >
+      <!-- Rail gauche (desktop uniquement) -->
+      <div class="hidden lg:block" aria-hidden="true">
+        <div class="sticky top-28 flex flex-col items-center gap-20 pt-6">
+          <img
+            src="/images/romain/cruche-odoo.png"
+            alt=""
+            class="w-28 -rotate-6 drop-shadow-2xl transition duration-300 hover:-translate-y-1 hover:rotate-0 hover:scale-110 xl:w-36"
+          />
+          <img
+            src="/images/romain/bowser.png"
+            alt=""
+            class="w-28 rotate-6 drop-shadow-2xl transition duration-300 hover:-translate-y-1 hover:rotate-0 hover:scale-110 xl:w-36"
+          />
+        </div>
+      </div>
+
+      <!-- Contenu central -->
+      <div>
+        <div class="mx-auto max-w-2xl text-center">
+          <p class="text-xs font-semibold uppercase tracking-wide text-gold-dark">Légende de l'Ordre</p>
+          <h1 class="mt-2 font-serif text-4xl font-bold text-navy-dark sm:text-5xl">Romain Wattiaux</h1>
+          <p class="mt-4 leading-relaxed text-navy-dark/80">
+            Entre exploits mémorables et galères homériques, retour sur les anecdotes qui ont
+            forgé la réputation de Romain Wattiaux au sein de l'Ordre des Gros Galériens.
+          </p>
+        </div>
+
+        <div class="mt-14 grid gap-10 sm:grid-cols-2">
+          <section aria-labelledby="exploits-heading">
+            <h2 id="exploits-heading" class="font-serif text-2xl font-bold text-navy-dark">
+              <span class="text-gold" aria-hidden="true">★</span> Exploits
+            </h2>
+            <ul class="mt-6 space-y-4">
+              {exploits.map((item) => (
+                <li class="rounded-2xl border border-navy/10 bg-white p-5 shadow-sm">
+                  <div class="flex items-start justify-between gap-3">
+                    <p class="font-serif text-lg font-semibold text-navy-dark">{item.titre}</p>
+                    <span class="flex-shrink-0 rounded-full bg-gold/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-gold-dark">
+                      Exploit
+                    </span>
+                  </div>
+                  <p class="mt-1 text-xs font-medium uppercase tracking-wide text-navy-dark/50">
+                    {item.dateContexte}
+                  </p>
+                  <p class="mt-3 text-sm leading-relaxed text-navy-dark/80">{item.description}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section aria-labelledby="galeres-heading">
+            <h2 id="galeres-heading" class="font-serif text-2xl font-bold text-navy-dark">
+              <span class="text-navy/40" aria-hidden="true">☠</span> Galères
+            </h2>
+            <ul class="mt-6 space-y-4">
+              {galeres.map((item) => (
+                <li class="rounded-2xl border border-navy/10 bg-white p-5 shadow-sm">
+                  <div class="flex items-start justify-between gap-3">
+                    <p class="font-serif text-lg font-semibold text-navy-dark">{item.titre}</p>
+                    <span class="flex-shrink-0 rounded-full bg-navy/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-navy-dark/70">
+                      Galère
+                    </span>
+                  </div>
+                  <p class="mt-1 text-xs font-medium uppercase tracking-wide text-navy-dark/50">
+                    {item.dateContexte}
+                  </p>
+                  <p class="mt-3 text-sm leading-relaxed text-navy-dark/80">{item.description}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      </div>
+
+      <!-- Rail droit (desktop uniquement) -->
+      <div class="hidden lg:block" aria-hidden="true">
+        <div class="sticky top-28 flex flex-col items-center pt-40">
+          <img
+            src="/images/romain/fricadelle.png"
+            alt=""
+            class="w-28 rotate-3 drop-shadow-2xl transition duration-300 hover:-translate-y-1 hover:rotate-0 hover:scale-110 xl:w-36"
+          />
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <Footer />
+</Layout>

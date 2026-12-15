@@ -1,12 +1,7 @@
 import type { APIRoute } from 'astro';
+import { isAdminRequest } from '../../../lib/adminAuth';
 
 export const prerender = false;
-
-function isAuthorized(request: Request, ADMIN_TOKEN: string) {
-  const auth = request.headers.get('authorization') ?? '';
-  const token = auth.replace(/^Bearer\s+/i, '');
-  return Boolean(ADMIN_TOKEN) && token === ADMIN_TOKEN;
-}
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -16,8 +11,8 @@ function json(data: unknown, status = 200) {
 }
 
 export const PUT: APIRoute = async ({ request, params, locals }) => {
-  const { DB, ADMIN_TOKEN } = locals.runtime.env;
-  if (!isAuthorized(request, ADMIN_TOKEN)) {
+  const { DB, ADMIN_PASSWORD } = locals.runtime.env;
+  if (!(await isAdminRequest(request, ADMIN_PASSWORD))) {
     return json({ error: 'Non autorisé.' }, 401);
   }
 
@@ -31,7 +26,7 @@ export const PUT: APIRoute = async ({ request, params, locals }) => {
     return json({ error: 'JSON invalide.' }, 400);
   }
 
-  const { slug, prenom, nom, fonction, mandat, avatarSeed, bio, missions, ordre } = body;
+  const { slug, prenom, nom, fonction, mandat, avatarSeed, photoUrl, bio, missions, ordre } = body;
   if (!slug || !prenom || !nom || !fonction || !mandat) {
     return json({ error: 'Champs obligatoires manquants.' }, 400);
   }
@@ -40,8 +35,8 @@ export const PUT: APIRoute = async ({ request, params, locals }) => {
     const result = await DB.prepare(
       `UPDATE membres
        SET slug = ?1, prenom = ?2, nom = ?3, fonction = ?4, mandat = ?5,
-           avatar_seed = ?6, bio = ?7, missions = ?8, ordre = ?9, updated_at = datetime('now')
-       WHERE slug = ?10`,
+           avatar_seed = ?6, photo_url = ?7, bio = ?8, missions = ?9, ordre = ?10, updated_at = datetime('now')
+       WHERE slug = ?11`,
     )
       .bind(
         slug,
@@ -50,6 +45,7 @@ export const PUT: APIRoute = async ({ request, params, locals }) => {
         fonction,
         mandat,
         avatarSeed ?? '',
+        photoUrl ?? '',
         bio ?? '',
         JSON.stringify(Array.isArray(missions) ? missions : []),
         typeof ordre === 'number' ? ordre : 999,
@@ -72,8 +68,8 @@ export const PUT: APIRoute = async ({ request, params, locals }) => {
 };
 
 export const DELETE: APIRoute = async ({ request, params, locals }) => {
-  const { DB, ADMIN_TOKEN } = locals.runtime.env;
-  if (!isAuthorized(request, ADMIN_TOKEN)) {
+  const { DB, ADMIN_PASSWORD } = locals.runtime.env;
+  if (!(await isAdminRequest(request, ADMIN_PASSWORD))) {
     return json({ error: 'Non autorisé.' }, 401);
   }
 

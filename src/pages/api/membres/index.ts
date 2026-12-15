@@ -1,13 +1,8 @@
 import type { APIRoute } from 'astro';
 import { getAllMembres } from '../../../data/membres';
+import { isAdminRequest } from '../../../lib/adminAuth';
 
 export const prerender = false;
-
-function isAuthorized(request: Request, ADMIN_TOKEN: string) {
-  const auth = request.headers.get('authorization') ?? '';
-  const token = auth.replace(/^Bearer\s+/i, '');
-  return Boolean(ADMIN_TOKEN) && token === ADMIN_TOKEN;
-}
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -17,8 +12,8 @@ function json(data: unknown, status = 200) {
 }
 
 export const GET: APIRoute = async ({ request, locals }) => {
-  const { DB, ADMIN_TOKEN } = locals.runtime.env;
-  if (!isAuthorized(request, ADMIN_TOKEN)) {
+  const { DB, ADMIN_PASSWORD } = locals.runtime.env;
+  if (!(await isAdminRequest(request, ADMIN_PASSWORD))) {
     return json({ error: 'Non autorisé.' }, 401);
   }
   const membres = await getAllMembres(DB);
@@ -26,8 +21,8 @@ export const GET: APIRoute = async ({ request, locals }) => {
 };
 
 export const POST: APIRoute = async ({ request, locals }) => {
-  const { DB, ADMIN_TOKEN } = locals.runtime.env;
-  if (!isAuthorized(request, ADMIN_TOKEN)) {
+  const { DB, ADMIN_PASSWORD } = locals.runtime.env;
+  if (!(await isAdminRequest(request, ADMIN_PASSWORD))) {
     return json({ error: 'Non autorisé.' }, 401);
   }
 
@@ -38,15 +33,15 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return json({ error: 'JSON invalide.' }, 400);
   }
 
-  const { slug, prenom, nom, fonction, mandat, avatarSeed, bio, missions, ordre } = body;
+  const { slug, prenom, nom, fonction, mandat, avatarSeed, photoUrl, bio, missions, ordre } = body;
   if (!slug || !prenom || !nom || !fonction || !mandat) {
     return json({ error: 'Champs obligatoires manquants (slug, prénom, nom, fonction, mandat).' }, 400);
   }
 
   try {
     await DB.prepare(
-      `INSERT INTO membres (slug, prenom, nom, fonction, mandat, avatar_seed, bio, missions, ordre)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`,
+      `INSERT INTO membres (slug, prenom, nom, fonction, mandat, avatar_seed, photo_url, bio, missions, ordre)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`,
     )
       .bind(
         slug,
@@ -55,6 +50,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         fonction,
         mandat,
         avatarSeed ?? '',
+        photoUrl ?? '',
         bio ?? '',
         JSON.stringify(Array.isArray(missions) ? missions : []),
         typeof ordre === 'number' ? ordre : 999,

@@ -3,7 +3,7 @@
 
 type Env = {
   DB: D1Database;
-  ADMIN_TOKEN: string;
+  ADMIN_PASSWORD: string;
 };
 
 type Runtime = import('@astrojs/cloudflare').Runtime<Env>;

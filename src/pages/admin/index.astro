@@ -1,20 +1,37 @@
 ---
-export const prerender = true;
+export const prerender = false;
 
 import Layout from '../../layouts/Layout.astro';
+import { isAdminRequest } from '../../lib/adminAuth';
+import { getAllMembres } from '../../data/membres';
+import { getAllAnecdotes } from '../../data/romain';
+
+const { DB, ADMIN_PASSWORD } = Astro.locals.runtime.env;
+
+if (!(await isAdminRequest(Astro.request, ADMIN_PASSWORD))) {
+  return Astro.redirect('/admin/login');
+}
+
+const membres = await getAllMembres(DB);
+const anecdotes = await getAllAnecdotes(DB);
 ---
 
-<Layout title="Administration des membres" description="Espace d'administration — réservé à l'Ordre." noindex>
+<Layout title="Administration" description="Espace d'administration — réservé à l'Ordre." noindex>
   <div class="min-h-screen bg-ivory">
     <header class="bg-navy text-ivory">
       <div class="mx-auto flex max-w-5xl items-center justify-between px-6 py-5">
         <a href="/" class="flex items-center gap-3">
-          <span class="flex h-8 items-center rounded-md bg-ivory px-2 py-1">
-            <img src="/favicon.svg" alt="Ordre des Gros Galériens" class="h-full w-auto" />
+          <span class="flex h-8 items-center">
+            <img src="/logo-mark.svg" alt="Ordre des Gros Galériens" class="h-full w-auto" />
           </span>
-          <span class="font-serif text-base font-semibold">Administration des membres</span>
+          <span class="font-serif text-base font-semibold">Administration</span>
         </a>
-        <a href="/" class="text-sm text-ivory/70 hover:text-gold">← Retour au site</a>
+        <div class="flex items-center gap-4">
+          <a href="/" class="text-sm text-ivory/70 hover:text-gold">← Retour au site</a>
+          <form method="POST" action="/api/admin/logout">
+            <button type="submit" class="text-sm text-ivory/70 hover:text-gold">Se déconnecter</button>
+          </form>
+        </div>
       </div>
     </header>
 
@@ -23,59 +40,77 @@ import Layout from '../../layouts/Layout.astro';
         <p class="font-semibold">⚠️ Page sensible — accès réservé à l'Ordre.</p>
         <p class="mt-1">
           Les modifications sont enregistrées directement dans la base D1 et apparaissent sur le site
-          immédiatement (pas besoin de redéploiement). Ne partagez jamais cette URL ni le mot de passe
-          d'administration.
+          immédiatement (pas besoin de redéploiement).
         </p>
       </div>
 
-      <!-- Connexion -->
-      <section id="login" class="mt-8 rounded-2xl border border-navy/10 bg-white p-6 shadow-sm">
-        <h2 class="font-serif text-lg font-bold text-navy-dark">Connexion</h2>
-        <div class="mt-4 grid gap-4 sm:grid-cols-2 sm:items-end">
-          <label class="block text-sm sm:col-span-2">
-            <span class="font-medium text-navy-dark">Mot de passe d'administration</span>
-            <input
-              id="token"
-              type="password"
-              placeholder="••••••••"
-              autocomplete="off"
-              class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm"
-            />
-          </label>
-          <label class="flex items-center gap-2 text-sm">
-            <input id="remember" type="checkbox" class="h-4 w-4 rounded border-navy/30" />
-            <span>Se souvenir sur cet appareil</span>
-          </label>
-          <button
-            id="loadBtn"
-            class="rounded-full bg-navy px-6 py-2.5 text-sm font-semibold text-ivory transition hover:bg-navy-light sm:justify-self-start"
-          >
-            Charger les membres
-          </button>
-        </div>
-      </section>
+      <!-- Onglets -->
+      <div role="tablist" aria-label="Sections d'administration" class="mt-8 flex gap-2 border-b border-navy/10">
+        <button
+          type="button"
+          role="tab"
+          id="tab-membres"
+          aria-selected="true"
+          aria-controls="panel-membres"
+          data-tab="membres"
+          class="tab-btn border-b-2 border-gold px-4 py-2 text-sm font-semibold text-navy-dark"
+        >
+          Membres
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-romain"
+          aria-selected="false"
+          aria-controls="panel-romain"
+          data-tab="romain"
+          class="tab-btn border-b-2 border-transparent px-4 py-2 text-sm font-semibold text-navy-dark/50 transition hover:text-navy-dark"
+        >
+          Romain Wattiaux
+        </button>
+      </div>
 
       <!-- Statut -->
       <div id="status" class="mt-6 hidden rounded-xl px-4 py-3 text-sm"></div>
 
-      <!-- Liste des membres -->
-      <section id="editor" class="mt-8 hidden">
+      <!-- Panel Membres -->
+      <section id="panel-membres" role="tabpanel" aria-labelledby="tab-membres" class="mt-8">
         <div class="flex items-center justify-between">
           <h2 class="font-serif text-lg font-bold text-navy-dark">Membres</h2>
           <button
-            id="addBtn"
+            id="addMembreBtn"
+            type="button"
             class="rounded-full border border-navy/20 px-4 py-2 text-sm font-semibold text-navy-dark transition hover:border-gold hover:text-gold-dark"
           >
             + Ajouter un membre
           </button>
         </div>
+        <div id="membre-cards" class="mt-5 space-y-5"></div>
+      </section>
 
-        <div id="cards" class="mt-5 space-y-5"></div>
+      <!-- Panel Romain Wattiaux -->
+      <section id="panel-romain" role="tabpanel" aria-labelledby="tab-romain" class="mt-8 hidden">
+        <div class="flex items-center justify-between">
+          <h2 class="font-serif text-lg font-bold text-navy-dark">Exploits & Galères de Romain Wattiaux</h2>
+          <button
+            id="addAnecdoteBtn"
+            type="button"
+            class="rounded-full border border-navy/20 px-4 py-2 text-sm font-semibold text-navy-dark transition hover:border-gold hover:text-gold-dark"
+          >
+            + Ajouter une entrée
+          </button>
+        </div>
+        <div id="romain-cards" class="mt-5 space-y-5"></div>
       </section>
     </main>
   </div>
 
-  <template id="card-template">
+  <!-- Données initiales, rendues côté serveur -->
+  <script type="application/json" id="membres-data" set:html={JSON.stringify(membres)} />
+  <script type="application/json" id="anecdotes-data" set:html={JSON.stringify(anecdotes)} />
+
+  <!-- Gabarit carte Membre -->
+  <template id="membre-card-template">
     <div class="member-card rounded-2xl border border-navy/10 bg-white p-5 shadow-sm">
       <div class="flex items-start justify-between gap-4">
         <div class="grid flex-1 gap-3 sm:grid-cols-2">
@@ -104,7 +139,11 @@ import Layout from '../../layouts/Layout.astro';
             <input data-field="ordre" type="number" class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm" />
           </label>
           <label class="block text-xs sm:col-span-2">
-            <span class="font-semibold uppercase tracking-wide text-navy-dark/60">Avatar (graine DiceBear ou URL d'image)</span>
+            <span class="font-semibold uppercase tracking-wide text-navy-dark/60">Photo (URL d'image réelle, prioritaire)</span>
+            <input data-field="photoUrl" type="text" placeholder="https://…" class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm" />
+          </label>
+          <label class="block text-xs sm:col-span-2">
+            <span class="font-semibold uppercase tracking-wide text-navy-dark/60">Avatar de secours (graine DiceBear)</span>
             <input data-field="avatarSeed" type="text" class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm" />
           </label>
           <label class="block text-xs sm:col-span-2">
@@ -135,6 +174,53 @@ import Layout from '../../layouts/Layout.astro';
     </div>
   </template>
 
+  <!-- Gabarit carte Anecdote -->
+  <template id="anecdote-card-template">
+    <div class="anecdote-card rounded-2xl border border-navy/10 bg-white p-5 shadow-sm">
+      <div class="flex items-start justify-between gap-4">
+        <div class="grid flex-1 gap-3 sm:grid-cols-2">
+          <label class="block text-xs sm:col-span-2">
+            <span class="font-semibold uppercase tracking-wide text-navy-dark/60">Titre</span>
+            <input data-field="titre" type="text" class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm" />
+          </label>
+          <label class="block text-xs">
+            <span class="font-semibold uppercase tracking-wide text-navy-dark/60">Catégorie</span>
+            <select data-field="categorie" class="category-select mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm">
+              <option value="exploit">Exploit</option>
+              <option value="galere">Galère</option>
+            </select>
+          </label>
+          <label class="block text-xs">
+            <span class="font-semibold uppercase tracking-wide text-navy-dark/60">Date / contexte</span>
+            <input data-field="dateContexte" type="text" placeholder="Ex: Baptême 2020" class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm" />
+          </label>
+          <label class="block text-xs sm:col-span-2">
+            <span class="font-semibold uppercase tracking-wide text-navy-dark/60">Description</span>
+            <textarea data-field="description" rows="3" class="mt-1 w-full rounded-lg border border-navy/20 px-3 py-2 text-sm"></textarea>
+          </label>
+        </div>
+        <div class="flex flex-shrink-0 flex-col items-end gap-2">
+          <span class="category-badge rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wide"></span>
+          <button
+            type="button"
+            class="delete-card rounded-full border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+          >
+            Supprimer
+          </button>
+        </div>
+      </div>
+      <div class="mt-4 flex items-center gap-3 border-t border-navy/10 pt-4">
+        <button
+          type="button"
+          class="save-card rounded-full bg-gold px-5 py-2 text-sm font-semibold text-ivory transition hover:bg-gold-light"
+        >
+          Enregistrer cette entrée
+        </button>
+        <span class="card-hint text-xs text-navy-dark/60"></span>
+      </div>
+    </div>
+  </template>
+
   <script>
     type Membre = {
       slug: string;
@@ -143,28 +229,23 @@ import Layout from '../../layouts/Layout.astro';
       fonction: string;
       mandat: string;
       avatarSeed: string;
+      photoUrl: string;
       bio: string;
       missions: string[];
       ordre: number;
     };
 
+    type Anecdote = {
+      id: number;
+      titre: string;
+      categorie: 'exploit' | 'galere';
+      dateContexte: string;
+      description: string;
+    };
+
     const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-    const tokenInput = $<HTMLInputElement>('token');
-    const rememberInput = $<HTMLInputElement>('remember');
-    const loadBtn = $<HTMLButtonElement>('loadBtn');
-    const addBtn = $<HTMLButtonElement>('addBtn');
     const statusEl = $<HTMLElement>('status');
-    const editorEl = $<HTMLElement>('editor');
-    const cardsEl = $<HTMLElement>('cards');
-    const template = $<HTMLTemplateElement>('card-template');
-
-    const STORAGE_KEY = 'comite-admin-token';
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      tokenInput.value = saved;
-      rememberInput.checked = true;
-    }
 
     function showStatus(message: string, kind: 'info' | 'success' | 'error') {
       statusEl.classList.remove('hidden', 'bg-blue-50', 'text-blue-800', 'bg-green-50', 'text-green-800', 'bg-red-50', 'text-red-800');
@@ -177,24 +258,45 @@ import Layout from '../../layouts/Layout.astro';
       statusEl.textContent = message;
     }
 
-    function authHeaders() {
-      return {
-        Authorization: `Bearer ${tokenInput.value.trim()}`,
-        'Content-Type': 'application/json',
-      };
-    }
+    // --- Onglets ---
+    const tabButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.tab-btn'));
+    const panels: Record<string, HTMLElement> = {
+      membres: $('panel-membres'),
+      romain: $('panel-romain'),
+    };
+    tabButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab!;
+        tabButtons.forEach((b) => {
+          const active = b === btn;
+          b.setAttribute('aria-selected', String(active));
+          b.classList.toggle('border-gold', active);
+          b.classList.toggle('text-navy-dark', active);
+          b.classList.toggle('border-transparent', !active);
+          b.classList.toggle('text-navy-dark/50', !active);
+        });
+        Object.entries(panels).forEach(([key, panel]) => {
+          panel.classList.toggle('hidden', key !== target);
+        });
+      });
+    });
+
+    // --- Membres ---
+    const membreCardsEl = $<HTMLElement>('membre-cards');
+    const membreTemplate = $<HTMLTemplateElement>('membre-card-template');
+    const initialMembres = JSON.parse($<HTMLScriptElement>('membres-data').textContent || '[]') as Membre[];
 
     function slugify(value: string) {
       return value
         .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/\p{Diacritic}/gu, '')
         .toLowerCase()
         .trim()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)/g, '');
     }
 
-    function readCard(card: HTMLElement): Membre {
+    function readMembreCard(card: HTMLElement): Membre {
       const get = (field: string) =>
         (card.querySelector(`[data-field="${field}"]`) as HTMLInputElement | HTMLTextAreaElement).value;
       return {
@@ -204,6 +306,7 @@ import Layout from '../../layouts/Layout.astro';
         fonction: get('fonction').trim(),
         mandat: get('mandat').trim(),
         avatarSeed: get('avatarSeed').trim(),
+        photoUrl: get('photoUrl').trim(),
         bio: get('bio').trim(),
         ordre: Number(get('ordre')) || 0,
         missions: get('missions')
@@ -213,8 +316,8 @@ import Layout from '../../layouts/Layout.astro';
       };
     }
 
-    function renderCard(membre: Partial<Membre>, isNew: boolean) {
-      const node = template.content.cloneNode(true) as DocumentFragment;
+    function renderMembreCard(membre: Partial<Membre>, isNew: boolean) {
+      const node = membreTemplate.content.cloneNode(true) as DocumentFragment;
       const card = node.querySelector('.member-card') as HTMLElement;
       let originalSlug = membre.slug ?? '';
 
@@ -228,6 +331,7 @@ import Layout from '../../layouts/Layout.astro';
       setVal('mandat', membre.mandat ?? '2025 — 2026');
       setVal('slug', membre.slug ?? '');
       setVal('ordre', String(membre.ordre ?? 999));
+      setVal('photoUrl', membre.photoUrl ?? '');
       setVal('avatarSeed', membre.avatarSeed ?? '');
       setVal('bio', membre.bio ?? '');
       setVal('missions', (membre.missions ?? []).join('\n'));
@@ -242,11 +346,9 @@ import Layout from '../../layouts/Layout.astro';
         }
         if (!confirm(`Supprimer définitivement ${membre.prenom} ${membre.nom} ?`)) return;
         try {
-          const res = await fetch(`/api/membres/${encodeURIComponent(originalSlug)}`, {
-            method: 'DELETE',
-            headers: authHeaders(),
-          });
-          if (!res.ok) throw new Error((await res.json()).error ?? 'Échec de la suppression.');
+          const res = await fetch(`/api/membres/${encodeURIComponent(originalSlug)}`, { method: 'DELETE' });
+          const payload = await res.json();
+          if (!res.ok) throw new Error(payload.error ?? 'Échec de la suppression.');
           card.remove();
           showStatus(`${membre.prenom} ${membre.nom} supprimé.`, 'success');
         } catch (err) {
@@ -256,7 +358,7 @@ import Layout from '../../layouts/Layout.astro';
 
       card.querySelector('.save-card')?.addEventListener('click', async (event) => {
         const btn = event.currentTarget as HTMLButtonElement;
-        const data = readCard(card);
+        const data = readMembreCard(card);
         if (!data.slug || !data.prenom || !data.nom || !data.fonction || !data.mandat) {
           hint.textContent = 'Prénom, nom, fonction, mandat et slug sont obligatoires.';
           return;
@@ -268,11 +370,11 @@ import Layout from '../../layouts/Layout.astro';
           const url = creating ? '/api/membres' : `/api/membres/${encodeURIComponent(originalSlug)}`;
           const res = await fetch(url, {
             method: creating ? 'POST' : 'PUT',
-            headers: authHeaders(),
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data),
           });
           const payload = await res.json();
-          if (!res.ok) throw new Error(payload.error ?? 'Échec de l\'enregistrement.');
+          if (!res.ok) throw new Error(payload.error ?? "Échec de l'enregistrement.");
           isNew = false;
           originalSlug = data.slug;
           hint.textContent = 'Enregistré ✓';
@@ -284,42 +386,117 @@ import Layout from '../../layouts/Layout.astro';
         }
       });
 
-      cardsEl.appendChild(card);
+      membreCardsEl.appendChild(card);
     }
 
-    async function loadMembres() {
-      if (!tokenInput.value.trim()) {
-        showStatus('Merci de renseigner le mot de passe d\'administration.', 'error');
-        return;
-      }
-      if (rememberInput.checked) {
-        localStorage.setItem(STORAGE_KEY, tokenInput.value.trim());
-      } else {
-        localStorage.removeItem(STORAGE_KEY);
-      }
+    initialMembres.forEach((m) => renderMembreCard(m, false));
 
-      showStatus('Chargement des membres…', 'info');
-      try {
-        const res = await fetch('/api/membres', { headers: authHeaders() });
-        const payload = await res.json();
-        if (!res.ok) throw new Error(payload.error ?? 'Échec du chargement.');
-
-        cardsEl.innerHTML = '';
-        (payload.membres as Membre[]).forEach((m) => renderCard(m, false));
-        editorEl.classList.remove('hidden');
-        showStatus(`${payload.membres.length} membre(s) chargé(s).`, 'success');
-      } catch (err) {
-        showStatus(err instanceof Error ? err.message : 'Erreur inconnue.', 'error');
-      }
-    }
-
-    loadBtn.addEventListener('click', loadMembres);
-    addBtn.addEventListener('click', () => {
-      const maxOrdre = Array.from(cardsEl.querySelectorAll('[data-field="ordre"]')).reduce(
+    $<HTMLButtonElement>('addMembreBtn').addEventListener('click', () => {
+      const maxOrdre = Array.from(membreCardsEl.querySelectorAll('[data-field="ordre"]')).reduce(
         (max, el) => Math.max(max, Number((el as HTMLInputElement).value) || 0),
         0,
       );
-      renderCard({ mandat: '2025 — 2026', missions: [], ordre: maxOrdre + 1 }, true);
+      renderMembreCard({ mandat: '2025 — 2026', missions: [], ordre: maxOrdre + 1 }, true);
+    });
+
+    // --- Romain Wattiaux ---
+    const romainCardsEl = $<HTMLElement>('romain-cards');
+    const anecdoteTemplate = $<HTMLTemplateElement>('anecdote-card-template');
+    const initialAnecdotes = JSON.parse($<HTMLScriptElement>('anecdotes-data').textContent || '[]') as Anecdote[];
+
+    function updateBadge(card: HTMLElement) {
+      const select = card.querySelector('.category-select') as HTMLSelectElement;
+      const badge = card.querySelector('.category-badge') as HTMLElement;
+      const isExploit = select.value === 'exploit';
+      badge.textContent = isExploit ? 'Exploit' : 'Galère';
+      badge.classList.remove('bg-gold/10', 'text-gold-dark', 'bg-navy/10', 'text-navy-dark/70');
+      badge.classList.add(...(isExploit ? ['bg-gold/10', 'text-gold-dark'] : ['bg-navy/10', 'text-navy-dark/70']));
+    }
+
+    function readAnecdoteCard(card: HTMLElement) {
+      const get = (field: string) =>
+        (card.querySelector(`[data-field="${field}"]`) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value;
+      return {
+        titre: get('titre').trim(),
+        categorie: get('categorie') as 'exploit' | 'galere',
+        dateContexte: get('dateContexte').trim(),
+        description: get('description').trim(),
+      };
+    }
+
+    function renderAnecdoteCard(anecdote: Partial<Anecdote>, isNew: boolean) {
+      const node = anecdoteTemplate.content.cloneNode(true) as DocumentFragment;
+      const card = node.querySelector('.anecdote-card') as HTMLElement;
+      let currentId = anecdote.id;
+
+      const setVal = (field: string, value: string) => {
+        const el = card.querySelector(`[data-field="${field}"]`) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+        if (el) el.value = value;
+      };
+      setVal('titre', anecdote.titre ?? '');
+      setVal('categorie', anecdote.categorie ?? 'exploit');
+      setVal('dateContexte', anecdote.dateContexte ?? '');
+      setVal('description', anecdote.description ?? '');
+      updateBadge(card);
+
+      card.querySelector('.category-select')?.addEventListener('change', () => updateBadge(card));
+
+      const hint = card.querySelector('.card-hint') as HTMLElement;
+      hint.textContent = isNew ? 'Nouvelle entrée — pas encore enregistrée' : '';
+
+      card.querySelector('.delete-card')?.addEventListener('click', async () => {
+        if (isNew || !currentId) {
+          card.remove();
+          return;
+        }
+        if (!confirm(`Supprimer définitivement « ${anecdote.titre} » ?`)) return;
+        try {
+          const res = await fetch(`/api/romain/${currentId}`, { method: 'DELETE' });
+          const payload = await res.json();
+          if (!res.ok) throw new Error(payload.error ?? 'Échec de la suppression.');
+          card.remove();
+          showStatus(`« ${anecdote.titre} » supprimé.`, 'success');
+        } catch (err) {
+          showStatus(err instanceof Error ? err.message : 'Erreur inconnue.', 'error');
+        }
+      });
+
+      card.querySelector('.save-card')?.addEventListener('click', async (event) => {
+        const btn = event.currentTarget as HTMLButtonElement;
+        const data = readAnecdoteCard(card);
+        if (!data.titre || !data.description) {
+          hint.textContent = 'Titre et description sont obligatoires.';
+          return;
+        }
+        btn.disabled = true;
+        hint.textContent = 'Enregistrement…';
+        try {
+          const creating = isNew || !currentId;
+          const url = creating ? '/api/romain' : `/api/romain/${currentId}`;
+          const res = await fetch(url, {
+            method: creating ? 'POST' : 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data),
+          });
+          const payload = await res.json();
+          if (!res.ok) throw new Error(payload.error ?? "Échec de l'enregistrement.");
+          isNew = false;
+          hint.textContent = 'Enregistré ✓';
+          showStatus(`« ${data.titre} » enregistré. Le site est à jour.`, 'success');
+        } catch (err) {
+          hint.textContent = err instanceof Error ? err.message : 'Erreur inconnue.';
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      romainCardsEl.appendChild(card);
+    }
+
+    initialAnecdotes.forEach((a) => renderAnecdoteCard(a, false));
+
+    $<HTMLButtonElement>('addAnecdoteBtn').addEventListener('click', () => {
+      renderAnecdoteCard({ categorie: 'exploit' }, true);
     });
   </script>
 </Layout>

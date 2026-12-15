@@ -4,7 +4,7 @@ export const prerender = false;
 import Layout from '../../layouts/Layout.astro';
 import Header from '../../components/Header.astro';
 import Footer from '../../components/Footer.astro';
-import { getAllMembres, getMembreBySlug, getAdjacentMembres, avatarUrl } from '../../data/membres';
+import { getAllMembres, getMembreBySlug, getAdjacentMembres, memberPhotoUrl } from '../../data/membres';
 
 const db = Astro.locals.runtime.env.DB;
 const { slug } = Astro.params;
@@ -47,7 +47,7 @@ const { previous, next } = membre ? getAdjacentMembres(tous, membre.slug) : { pr
         <article class="mt-8 overflow-hidden rounded-3xl border border-navy/10 bg-white shadow-sm">
           <div class="flex flex-col items-center gap-6 bg-gradient-to-br from-navy to-navy-light px-8 py-12 text-center text-ivory sm:flex-row sm:text-left">
             <img
-              src={avatarUrl(membre.avatarSeed)}
+              src={memberPhotoUrl(membre)}
               alt={`Portrait de ${membre.prenom} ${membre.nom}`}
               width="160"
               height="160"
