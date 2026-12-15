@@ -52,5 +52,93 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
   </head>
   <body class="font-sans text-navy-dark antialiased">
     <slot />
+
+    <script>
+      // Easter egg caché : code Konami (clavier) ou 5 taps sur le texte du
+      // footer (mobile, pas de flèches) font pleuvoir des fricadelles.
+      const FRICADELLE_SRC = '/images/romain/fricadelle.png';
+      const KONAMI = [
+        'ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown',
+        'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight',
+        'b', 'a',
+      ];
+
+      function injectKeyframesOnce() {
+        if (document.getElementById('fricadelle-rain-style')) return;
+        const style = document.createElement('style');
+        style.id = 'fricadelle-rain-style';
+        style.textContent = `
+          @keyframes fricadelle-fall {
+            from { transform: translateY(0) rotate(var(--rot-start)); opacity: 1; }
+            to { transform: translateY(115vh) rotate(var(--rot-end)); opacity: 0.85; }
+          }
+        `;
+        document.head.appendChild(style);
+      }
+
+      function triggerFricadelleRain() {
+        injectKeyframesOnce();
+
+        const overlay = document.createElement('div');
+        overlay.setAttribute('aria-hidden', 'true');
+        overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden;';
+        document.body.appendChild(overlay);
+
+        const COUNT = 36;
+        for (let i = 0; i < COUNT; i++) {
+          const img = document.createElement('img');
+          img.src = FRICADELLE_SRC;
+          const left = Math.random() * 100;
+          const duration = 2.2 + Math.random() * 2;
+          const delay = Math.random() * 1.1;
+          const size = 28 + Math.random() * 44;
+          const rotateStart = Math.random() * 360;
+          const spin = 180 + Math.random() * 360;
+          const rotateEnd = rotateStart + (Math.random() > 0.5 ? spin : -spin);
+          img.style.cssText = [
+            'position:absolute',
+            'top:-10%',
+            `left:${left}%`,
+            `width:${size}px`,
+            'height:auto',
+            'filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))',
+            `animation:fricadelle-fall ${duration}s linear ${delay}s forwards`,
+            `--rot-start:${rotateStart}deg`,
+            `--rot-end:${rotateEnd}deg`,
+          ].join(';');
+          overlay.appendChild(img);
+        }
+
+        setTimeout(() => overlay.remove(), 5500);
+      }
+
+      let konamiProgress = 0;
+      document.addEventListener('keydown', (event) => {
+        const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+        if (key === KONAMI[konamiProgress]) {
+          konamiProgress++;
+          if (konamiProgress === KONAMI.length) {
+            konamiProgress = 0;
+            triggerFricadelleRain();
+          }
+        } else {
+          konamiProgress = key === KONAMI[0] ? 1 : 0;
+        }
+      });
+
+      let tapCount = 0;
+      let tapResetTimer: ReturnType<typeof setTimeout> | undefined;
+      document.addEventListener('click', (event) => {
+        const target = (event.target as HTMLElement)?.closest('[data-tap-easter-egg]');
+        if (!target) return;
+        tapCount++;
+        clearTimeout(tapResetTimer);
+        tapResetTimer = setTimeout(() => { tapCount = 0; }, 2000);
+        if (tapCount >= 5) {
+          tapCount = 0;
+          triggerFricadelleRain();
+        }
+      });
+    </script>
   </body>
 </html>
