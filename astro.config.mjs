@@ -3,7 +3,7 @@ import tailwind from '@astrojs/tailwind';
 import cloudflare from '@astrojs/cloudflare';
 
 export default defineConfig({
-  site: 'https://romain.prosper-lamand.workers.dev',
+  site: 'https://odgg.org',
   output: 'server',
   adapter: cloudflare({
     platformProxy: {
